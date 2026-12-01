@@ -1,0 +1,11 @@
+index=wineventlog (EventCode=4771 Failure_Code=0x18) OR (EventCode=4768 Result_Code=0x0)
+| eval src=replace(Client_Address, "^::ffff:", "")
+| stats dc(eval(if(EventCode=4771, Account_Name, null()))) AS utenti_falliti
+        values(eval(if(EventCode=4771, Account_Name, null()))) AS utenti_bersagliati
+        count(eval(EventCode=4771)) AS tentativi
+        values(eval(if(EventCode=4768, Account_Name, null()))) AS utenti_successo
+        min(_time) AS primo max(_time) AS ultimo
+        by src
+| where utenti_falliti >= 3
+| eval severita=if(isnotnull(utenti_successo), "alta", "media")
+| convert ctime(primo) ctime(ultimo)
