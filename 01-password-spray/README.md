@@ -12,12 +12,8 @@ User enumeration often precedes the spray to build a valid user list - in this l
 Kerberos logs pre-auth failures - Event ID 4771.
 
 ## Attack Simulation
-Lab setup:
-- Domain: corp.internal
-- DC (DC01): Windows Server 2022
-- SIEM: Splunk
-- Users machine (WS01): Windows 11 Ent. 
-- Attacker: Kali Linux
+
+Lab environment: see [AD Detection lab](../README.md#lab-architecture)
 
 In this lab the accounts were created by me, so users.txt was compiled from known names 
 (plus two deliberately invalid users). kerbrute userenum was then run to reproduce the enumeration step and capture its detection signal (Event ID 4768, result 0x6).
@@ -56,7 +52,7 @@ The next sensible step would be to verify if the spray was successful and result
 To speed up the process and aid in the investigation, the 4771 was correlated with a 4768 with result 0x0 from the same source. This was indicated by a compromised users (utenti_successo) field.
 
 ### Severity
-I also added a severity field (severita) with "medium" if the spray was unsuccessful and no user was compromised and "high" if the spray was successful and the attacker obtained a foothold.
+I also added a severity field (severita) with "medium" if the spray was unsuccessful and no user was compromised or "high" if the spray was successful and the attacker obtained a foothold.
 This allows the analyst to immediately identify the situation and escalate the alert.
 
 ### Full query & result
@@ -77,7 +73,7 @@ index=wineventlog (EventCode=4771 Failure_Code=0x18) OR (EventCode=4768 Result_C
 
 ![Enriched detection output - lverdi compromised](images/Splunk_SPL.png)
 
-## SIEM to SIEM - Sigma
+## Portability (Sigma)
 This lab uses Splunk as SIEM.
 A Sigma rule was written to aid in translating SPL to any other SIEM query language.
 [Sigma-Password Spray](sigma/password-spray.yml)
@@ -95,7 +91,7 @@ The sigma rule is intended as a logic overview
 The high cycle frequency overlaps with the detection window - this avoids any holes and spots every spray attempt.
 The throttling avoids double alerts on the same event and from the same source within the hour, covering multiple detection cycles.
 
-## False positives and tuning
+## False positives and Tuning
 False positives could vary depending on the environment. This rule relies heavily on the source of the alert and as such a VPN gateway, proxy, NAT, jump host or a shared egress IP could trigger the alert
 
 Whitelisting known shared IPs or increasing the targeted users trigger could help reduce false positives.
